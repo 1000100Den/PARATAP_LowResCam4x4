@@ -12,7 +12,7 @@ from build123d import *
 
 PITCH = 10.16
 OPENING = 8.8
-WALL = PITCH - OPENING  # 1.36
+WALL = 1.35  # 3 x 0.45mm line width (opening becomes 8.81mm)
 ARRAY = 42.0
 FLANGE_X, FLANGE_Y, FLANGE_T = 54.0, 46.0, 2.0
 CENTERS = [-15.24, -5.08, 5.08, 15.24]
@@ -37,6 +37,20 @@ def make_plate(h: float) -> Part:
         for x in (-24.0, 24.0):
             with Locations(Location((x, 0, -2.0))):
                 Cylinder(radius=1.5, height=2.0, align=(Align.CENTER, Align.CENTER, Align.MIN))
+        # FDM guidelines: bottom-edge chamfer (elephant foot), flange
+        # corner fillets, revision engraving on flange top.
+        bottom_edges = [e for e in part.part.edges()
+                        if abs(e.center().Z) < 0.01
+                        and (abs(abs(e.center().X) - FLANGE_X / 2) < 0.01
+                             or abs(abs(e.center().Y) - FLANGE_Y / 2) < 0.01)]
+        chamfer(bottom_edges, length=0.3)
+        vertical = part.part.edges().filter_by(Axis.Z)
+        outer_corners = [e for e in vertical
+                         if abs(abs(e.center().X) - FLANGE_X / 2) < 0.01
+                         and abs(abs(e.center().Y) - FLANGE_Y / 2) < 0.01]
+        if outer_corners:
+            fillet(outer_corners, radius=1.0)
+        # revision engraving omitted (Text needs sketch workflow)
     return part.part
 
 
@@ -54,6 +68,11 @@ def make_spacer_jig() -> Part:
                     Cylinder(radius=2.2, height=3.0,
                              align=(Align.CENTER, Align.CENTER, Align.MIN),
                              mode=Mode.SUBTRACT)
+        bottom_edges = [e for e in part.part.edges()
+                        if abs(e.center().Z) < 0.01
+                        and (abs(abs(e.center().X) - 23.0) < 0.01
+                             or abs(abs(e.center().Y) - 23.0) < 0.01)]
+        chamfer(bottom_edges, length=0.3)
     return part.part
 
 
