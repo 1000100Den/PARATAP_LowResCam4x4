@@ -20,7 +20,7 @@ CENTERS = [-15.24, -5.08, 5.08, 15.24]
 
 def make_plate(h: float) -> Part:
     total_h = h + 5.4  # fabrication height H
-    wall_h = total_h - FLANGE_T
+    wall_h = total_h  # walls run full height; flange frame wraps the base
     with BuildPart() as part:
         # flange frame (open over the array area so light reaches sensors)
         Box(FLANGE_X, FLANGE_Y, FLANGE_T, align=(Align.CENTER, Align.CENTER, Align.MIN))
@@ -29,9 +29,9 @@ def make_plate(h: float) -> Part:
         # grid walls: 5 strips each direction, centered on cell boundaries
         bounds = [-20.32, -10.16, 0.0, 10.16, 20.32]
         for b in bounds:
-            with Locations(Location((b, 0, FLANGE_T))):
+            with Locations(Location((b, 0, 0))):
                 Box(WALL, ARRAY, wall_h, align=(Align.CENTER, Align.CENTER, Align.MIN))
-            with Locations(Location((0, b, FLANGE_T))):
+            with Locations(Location((0, b, 0))):
                 Box(ARRAY, WALL, wall_h, align=(Align.CENTER, Align.CENTER, Align.MIN))
         # locating pins below flange
         for x in (-24.0, 24.0):
