@@ -22,8 +22,10 @@ def make_plate(h: float) -> Part:
     total_h = h + 5.4  # fabrication height H
     wall_h = total_h - FLANGE_T
     with BuildPart() as part:
-        # flange
+        # flange frame (open over the array area so light reaches sensors)
         Box(FLANGE_X, FLANGE_Y, FLANGE_T, align=(Align.CENTER, Align.CENTER, Align.MIN))
+        Box(ARRAY, ARRAY, FLANGE_T, align=(Align.CENTER, Align.CENTER, Align.MIN),
+            mode=Mode.SUBTRACT)
         # grid walls: 5 strips each direction, centered on cell boundaries
         bounds = [-20.32, -10.16, 0.0, 10.16, 20.32]
         for b in bounds:
