@@ -1,0 +1,2 @@
+# PARATAP_LowResCam4x4
+ESP32-S3 Superminiをベースとした、フォトトランジスタとグリッドフィルターによる超低解像度カメラおよびWeb配信サーバー
