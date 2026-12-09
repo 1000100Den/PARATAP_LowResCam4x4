@@ -18,7 +18,7 @@ FLANGE_X, FLANGE_Y, FLANGE_T = 54.0, 46.0, 2.0
 CENTERS = [-15.24, -5.08, 5.08, 15.24]
 
 
-def make_plate(h: float) -> Part:
+def make_plate(h: float, fixing: str = 'pin') -> Part:
     total_h = h + 5.4  # fabrication height H
     wall_h = total_h  # walls run full height; flange frame wraps the base
     with BuildPart() as part:
@@ -33,10 +33,27 @@ def make_plate(h: float) -> Part:
                 Box(WALL, ARRAY, wall_h, align=(Align.CENTER, Align.CENTER, Align.MIN))
             with Locations(Location((0, b, 0))):
                 Box(ARRAY, WALL, wall_h, align=(Align.CENTER, Align.CENTER, Align.MIN))
-        # locating pins below flange
-        for x in (-24.0, 24.0):
-            with Locations(Location((x, 0, -2.0))):
-                Cylinder(radius=1.5, height=2.0, align=(Align.CENTER, Align.CENTER, Align.MIN))
+        if fixing == 'pin':
+            # locating pins below flange
+            for x in (-24.0, 24.0):
+                with Locations(Location((x, 0, -2.0))):
+                    Cylinder(radius=1.5, height=2.0, align=(Align.CENTER, Align.CENTER, Align.MIN))
+        elif fixing == 'screw':
+            # M3 clearance holes (phi3.4) instead of printed pins: one round,
+            # one x-slot, so the plate is clamped to the board with screws.
+            with Locations(Location((-24.0, 0, 0))):
+                Cylinder(radius=1.7, height=FLANGE_T,
+                         align=(Align.CENTER, Align.CENTER, Align.MIN), mode=Mode.SUBTRACT)
+            with Locations(Location((24.0, 0, 0))):
+                Box(5.0, 3.4, FLANGE_T, align=(Align.CENTER, Align.CENTER, Align.MIN),
+                    mode=Mode.SUBTRACT)
+                for dx in (-0.8, 0.8):
+                    with Locations(Location((dx, 0, 0))):
+                        Cylinder(radius=1.7, height=FLANGE_T,
+                                 align=(Align.CENTER, Align.CENTER, Align.MIN),
+                                 mode=Mode.SUBTRACT)
+        else:
+            raise ValueError(fixing)
         # FDM guidelines: bottom-edge chamfer (elephant foot), flange
         # corner fillets, revision engraving on flange top.
         bottom_edges = [e for e in part.part.edges()
@@ -79,8 +96,9 @@ def make_spacer_jig() -> Part:
 if __name__ == "__main__":
     import pathlib
     out = pathlib.Path(__file__).parent
-    for name, h in [("plate-P15", 15.0), ("plate-P20", 20.0)]:
-        p = make_plate(h)
+    for name, h in [("plate-P15", 15.0), ("plate-P20", 20.0),
+                    ("plate-P15-screw", 15.0), ("plate-P20-screw", 20.0)]:
+        p = make_plate(h, fixing='screw' if name.endswith('-screw') else 'pin')
         export_stl(p, str(out / f"{name}.stl"))
         bb = p.bounding_box()
         print(name, "bbox", [round(v, 2) for v in (bb.max.X - bb.min.X,
