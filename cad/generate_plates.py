@@ -18,7 +18,7 @@ FLANGE_X, FLANGE_Y, FLANGE_T = 54.0, 46.0, 2.0
 CENTERS = [-15.24, -5.08, 5.08, 15.24]
 
 
-def make_plate(h: float, fixing: str = 'pin') -> Part:
+def make_plate(h: float, fixing: str = 'pin'  # pin | screw(M3) | screw-m2) -> Part:
     total_h = h + 5.4  # fabrication height H
     wall_h = total_h  # walls run full height; flange frame wraps the base
     with BuildPart() as part:
@@ -38,18 +38,19 @@ def make_plate(h: float, fixing: str = 'pin') -> Part:
             for x in (-24.0, 24.0):
                 with Locations(Location((x, 0, -2.0))):
                     Cylinder(radius=1.5, height=2.0, align=(Align.CENTER, Align.CENTER, Align.MIN))
-        elif fixing == 'screw':
+        elif fixing in ('screw', 'screw-m2'):
+            r = 1.7 if fixing == 'screw' else 1.2  # M3 phi3.4 / M2 phi2.4
             # M3 clearance holes (phi3.4) instead of printed pins: one round,
             # one x-slot, so the plate is clamped to the board with screws.
             with Locations(Location((-24.0, 0, 0))):
-                Cylinder(radius=1.7, height=FLANGE_T,
+                Cylinder(radius=r, height=FLANGE_T,
                          align=(Align.CENTER, Align.CENTER, Align.MIN), mode=Mode.SUBTRACT)
             with Locations(Location((24.0, 0, 0))):
-                Box(5.0, 3.4, FLANGE_T, align=(Align.CENTER, Align.CENTER, Align.MIN),
+                Box(5.0, 2 * r, FLANGE_T, align=(Align.CENTER, Align.CENTER, Align.MIN),
                     mode=Mode.SUBTRACT)
                 for dx in (-0.8, 0.8):
                     with Locations(Location((dx, 0, 0))):
-                        Cylinder(radius=1.7, height=FLANGE_T,
+                        Cylinder(radius=r, height=FLANGE_T,
                                  align=(Align.CENTER, Align.CENTER, Align.MIN),
                                  mode=Mode.SUBTRACT)
         else:
@@ -97,8 +98,10 @@ if __name__ == "__main__":
     import pathlib
     out = pathlib.Path(__file__).parent
     for name, h in [("plate-P15", 15.0), ("plate-P20", 20.0),
-                    ("plate-P15-screw", 15.0), ("plate-P20-screw", 20.0)]:
-        p = make_plate(h, fixing='screw' if name.endswith('-screw') else 'pin')
+                    ("plate-P15-screw", 15.0), ("plate-P20-screw", 20.0),
+                    ("plate-P15-screw-m2", 15.0), ("plate-P20-screw-m2", 20.0)]:
+        fx = 'screw-m2' if name.endswith('-m2') else ('screw' if name.endswith('-screw') else 'pin')
+        p = make_plate(h, fixing=fx)
         export_stl(p, str(out / f"{name}.stl"))
         bb = p.bounding_box()
         print(name, "bbox", [round(v, 2) for v in (bb.max.X - bb.min.X,
