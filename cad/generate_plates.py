@@ -18,7 +18,7 @@ FLANGE_X, FLANGE_Y, FLANGE_T = 54.0, 46.0, 2.0
 CENTERS = [-15.24, -5.08, 5.08, 15.24]
 
 
-def make_plate(h: float, fixing: str = 'pin'  # pin | screw(M3) | screw-m2) -> Part:
+def make_plate(h: float, fixing: str = 'pin') -> Part:  # pin|screw|screw-m2
     total_h = h + 5.4  # fabrication height H
     wall_h = total_h  # walls run full height; flange frame wraps the base
     with BuildPart() as part:
